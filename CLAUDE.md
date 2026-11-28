@@ -145,6 +145,7 @@ Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|d
 | `processRecurring()` | Instancias mensuales/anuales de recurrentes (persiste si crea) |
 | `detectDupes` / `_dupPair` | Duplicados: mismo perfil, tarjeta, moneda, signo, monto exacto, comercio y ≤2 días; excluye recurrentes, conciliados a renglones distintos, reglas `S.dupRules` y pares descartados |
 | `rSubs` / `_subsList` / `_subsMonthly` / `_subsLast` / `_subsNext` | Pantalla Mis suscripciones (v6.7) |
+| `_rcSubSuggest` / `_rcSubInstance` / `_rcDoLink` | Sugerencias de suscripción en Conciliar y vínculo creando el cargo del mes (v6.8.1–v6.9) |
 | `_subPrice` / `_subApplyPrice` / `_subTmplOf` | Precio vigente por mes, cambio retroactivo, plantilla de una instancia (v6.8) |
 | `_insList` / `_insCard` | Tarjeta "Insights del mes" del Dashboard |
 | `rClose` / `attachClose` / `_mcReport` | Wizard de cierre de mes y reporte ejecutivo (`_mcReportMD` para Markdown) |
@@ -165,7 +166,7 @@ Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|d
 # NUNCA pedir a Francisco desinstalar o re-anclar la PWA — se pierden los datos
 # 1. Escribir tools/fixes/fix_vX_Y.py (reemplazos exactos con verificación de conteo) y correrlo desde la raíz
 python3 tools/fixes/fix_vX_Y.py
-# 2. Gate: sintaxis, patrones Safari, tamaño y suite de pruebas (22 pruebas, ~1.5 min)
+# 2. Gate: sintaxis, patrones Safari, tamaño y suite de pruebas (23 pruebas, ~1.5 min)
 python3 validate_deploy.py          # EXIT 1 = bloqueado
 # 3. Commit en la rama de trabajo; publicar a main solo con aprobación explícita de Francisco
 git push origin HEAD:main
@@ -203,7 +204,7 @@ Si un cambio toca datos del usuario: pedir primero un respaldo JSON (⚙️ Conf
 
 ## Known Issues / Watch Out
 
-- **Tamaño de index.html** — ~302KB (309,300 bytes) tras v6.8.2; el gate avisa a 400KB (subido desde 300KB en v6.8.2; límite propio, no de iOS); el gate avisa a 300KB (límite propio, no de iOS: el bloque principal de 165KB funciona). Mover estilos inline repetidos a clases ahorraría solo ~3KB.
+- **Tamaño de index.html** — ~307KB (314,200 bytes) tras v6.9; el gate avisa a 400KB (límite propio, no de iOS). Mover estilos inline repetidos a clases ahorraría solo ~3KB.
 - **Imágenes en localStorage** — desde v6.0 cada voucher guarda ~30–80KB; la cuota de iOS es ~5MB. Pendiente opcional: mover imágenes a IndexedDB (v6.1b).
 - **Estado de cuenta repetido**: si Claude lee distinto la tarjeta o el corte, los cargos ya conciliados se marcan `dupOf` en vez de duplicarse (v6.5.1). Límite: un cargo idéntico (monto, comercio, ≤5 días) anterior al corte del otro estado se asume repetido; el usuario lo corrige con "Es nuevo".
 - **Sugerencias rechazadas** ("No es") en conciliación reaparecen si se vuelve a subir el mismo estado de cuenta.
@@ -323,6 +324,7 @@ Pre-deploy gate — runs 9 checks on index.html:
 
 | Version | Date | Key changes |
 |---|---|---|
+| v6.9 | Nov 28, 2026 | Vincular a una suscripción aunque no exista el registro de ese mes (caso "MERCADOPAGO*MAX" en estado de mayo; `processRecurring` solo crea el mes en curso). `_rcSubSuggest`: palabra exacta del nombre/alias de una suscripción activa (sin intermediarios `_RC_AGG`: Mercado Pago, PayPal, Clip…) y sin registro a ≤12 días → candidato `sub:<id>` (`subNew`). `_rcDoLink('sub:…')` usa el registro del mes o crea la instancia (`_rcSubInstance`, provisional `_tmpNew` hasta vincular; se descarta al cancelar/salir/arrancar). Alias también en la plantilla. Buscador 🔗: sección "🔁 Tus suscripciones". Botón "Es una suscripción recurrente" ofrece la existente para no duplicar. |
 | v6.8.2 | Nov 28, 2026 | Conciliar: al vincular un cargo de suscripción con monto distinto se abre un panel en la tarjeta (`_rcSubPanel`, `S._rcSubAsk`) en lugar de diálogos: "Cambió el precio a $X desde [mes ▾]" (del mes del cargo hacia atrás hasta el inicio de la suscripción → `_subApplyPrice` retroactivo) o "Fue solo este cargo". Flujo único `_rcDoLink` para "Sí" y buscador 🔗. Gate: límite propio de tamaño 300KB → 400KB. |
 | v6.8.1 | Nov 28, 2026 | Conciliar sugiere la suscripción del mismo nombre con monto distinto (`_rcSubSuggest`: plantilla/instancia no conciliada, mismo perfil/moneda, tarjeta si se identifica, ≤12 días, nombre o alias, cualquier diferencia de monto; marca "🔁 Suscripción · monto distinto"). Corre al final de `reconMatch` (antes de la alta automática) y al abrir un estado ya cargado; "Ninguno de estos" se recuerda (`candNo`). Al vincular: Aceptar = cambió el precio (v6.8, desde el mes del cargo); Cancelar = solo este cargo toma el monto del estado. |
 | v6.8 | Nov 28, 2026 | Cambiar precio de suscripción con vigencia (pedido de Francisco): `tx.prices=[{from:'YYYY-MM',amount}]` en la plantilla y `_subPrice(t,mes)`; `processRecurring` genera con el precio del mes. `_subApplyPrice` retroactivo: desde el mes elegido, cargos no conciliados → nuevo precio; conciliados → monto de su renglón si coincide (±1%); meses anteriores intactos; bitácora `priceLog`. UI "✏️ Cambiar precio" en Mis suscripciones y en el detalle; Conciliar pregunta "¿X cambió de precio?" si el cargo difiere. Bug corregido: editar el monto de la plantilla generaba una instancia duplicada del mes (`_same` exigía mismo monto) → instancias con `recurringParentId` (las viejas se etiquetan solas). |
