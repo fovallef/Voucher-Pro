@@ -163,7 +163,7 @@ Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|d
 # NUNCA pedir a Francisco desinstalar o re-anclar la PWA — se pierden los datos
 # 1. Escribir tools/fixes/fix_vX_Y.py (reemplazos exactos con verificación de conteo) y correrlo desde la raíz
 python3 tools/fixes/fix_vX_Y.py
-# 2. Gate: sintaxis, patrones Safari, tamaño y suite de pruebas (18 pruebas, ~1.5 min)
+# 2. Gate: sintaxis, patrones Safari, tamaño y suite de pruebas (19 pruebas, ~1.5 min)
 python3 validate_deploy.py          # EXIT 1 = bloqueado
 # 3. Commit en la rama de trabajo; publicar a main solo con aprobación explícita de Francisco
 git push origin HEAD:main
@@ -205,7 +205,7 @@ Si un cambio toca datos del usuario: pedir primero un respaldo JSON (⚙️ Conf
 - **Imágenes en localStorage** — desde v6.0 cada voucher guarda ~30–80KB; la cuota de iOS es ~5MB. Pendiente opcional: mover imágenes a IndexedDB (v6.1b).
 - **Estado de cuenta repetido**: si Claude lee distinto la tarjeta o el corte, los cargos ya conciliados se marcan `dupOf` en vez de duplicarse (v6.5.1). Límite: un cargo idéntico (monto, comercio, ≤5 días) anterior al corte del otro estado se asume repetido; el usuario lo corrige con "Es nuevo".
 - **Sugerencias rechazadas** ("No es") en conciliación reaparecen si se vuelve a subir el mismo estado de cuenta.
-- **Propagación MSI estado→tx** (`tx.msi` desde `msi_charges`) no es automática en `doPDF`; la parcialidad sí se reconoce (`msi_of`).
+- **Propagación MSI estado→tx** (`tx.msi` desde `msi_charges`) no es automática en `doPDF`; la parcialidad sí se reconoce (`msi_of`), y desde v6.6.2 también en estados ya cargados.
 - **Gmail**: correos con fallo se reintentan en la próxima importación; los clasificados como "otro" quedan marcados (borrar `vp_emids` para re-procesar todo).
 - **`r.children.length===0`** en el handler de `unhandledrejection` puede no mostrar el error si el root tiene contenido.
 - **Advertencias conocidas de validate_deploy**: template literal dentro de `${}` y una asignación directa de `t.lifecycle` (re-subida de estado, intencional).
@@ -321,6 +321,7 @@ Pre-deploy gate — runs 9 checks on index.html:
 
 | Version | Date | Key changes |
 |---|---|---|
+| v6.6.2 | Nov 28, 2026 | Compra MSI conciliada → sus mensualidades en estados de cuenta YA cargados y pendientes se vinculan solas (`_rcMsiPropagate`: mismo perfil/tarjeta/moneda, monto total/N ±1%, comercio o alias `stmtAlias`, fecha entre compra−3 días y N+1 meses, 1 por estado). Corre al vincular (el aviso dice cuántas) y en cada arranque (`_rcPropagateAll`, vía setTimeout porque vive en el bloque 3; idempotente). |
 | v6.6.1 | Nov 28, 2026 | Aviso flotante "✅ Vinculado: cargo → registro (· N MSI)" al vincular desde el buscador 🔗, el "Sí" de candidatos o la sugerencia "¿Es este?" (`_vpToast`, `_rcToast`; 4 s, fuera del root). Pedido de Francisco. |
 | v6.6 | Nov 28, 2026 | Conciliar: vincular manualmente un cargo con un registro de otro nombre (terminal Mercado Pago/Clip/Getnet): botón "🔗 Es un registro que ya tengo" en no reconocidos y "Era un registro que ya tenía" en altas automáticas (la borra y vincula); buscador por comercio/monto (`_rcPickRows`/`_rcPickPanel`); si el total = N × cargo pregunta y marca N MSI (`_rcMsiN`, tolerancia 0.2%/máx $1); aprende el nombre del estado en `tx.stmtAlias` → las siguientes mensualidades se concilian solas; candidato automático total = N × mensualidad. |
 | v6.5.2 | Nov 28, 2026 | Conciliar: estados de cuenta en dos secciones ordenadas por fecha de corte (`_stmtSections`): "⏳ Pendientes de conciliar" del más antiguo al más reciente y "📄 Historial" del más reciente al más antiguo (pedido de Francisco). |
