@@ -48,6 +48,8 @@ github.com/fovallef/Voucher-Pro  (public, branch: main)
 
 ## Architecture
 
+> **Nota v5.94 (nov 2026):** el loader `text/plain` ya NO se usa; index.html tiene 4 bloques `<script>` inline ejecutables (el principal ~165KB) y funciona en el iPhone. Plan vigente: `PLAN_MEJORAS_v6.md`. Pruebas: `tests/` (Playwright, servir con `python3 -m http.server 8765`).
+
 ### index.html structure
 ```html
 <head>
@@ -122,7 +124,7 @@ S = {
 | Google OAuth test user | `frovfe@gmail.com` |
 | Google OAuth status | Testing mode (not published) |
 | WhatsApp facturación Clara | `+525629152062` |
-| Anthropic model | `claude-sonnet-4-20250514` |
+| Anthropic models (v5.95+) | `claude-sonnet-5-5` (scan, PDF) · `claude-haiku-5-5` (Gmail, test) — ver `VP_AI` |
 
 ---
 
@@ -350,6 +352,9 @@ Pre-deploy gate — runs 7 checks on index.html:
 
 | Version | Date | Key changes |
 |---|---|---|
+| v5.95 | Nov 28, 2026 | Modelos por tarea: Sonnet 5.5 (vouchers, PDF) y Haiku 5.5 (Gmail, prueba de key) vía `_claudeReq` (lee solo bloques text, stop_reason, reintentos/backoff, timeout, fallback de servidor). Validado en iPhone. |
+| v5.94 | Nov 28, 2026 | Hotfix integridad (PLAN_MEJORAS_v6 Fase 0): carga de llaves antes del persist global + guard `S._loaded`; XSS esc()+CSP; fechas locales `localISO`/`pDate`; processRecurring sin duplicados; respaldo JSON completo. Validado en iPhone. |
+| v4.9–v5.93 | May 2026 | Ver BRIEF_2/3/4_SEBASTIAN.md y BUG_HUNT_KAI_00x.md |
 | v4.8 | May 11, 2026 | Fix: eliminate ALL arrow destructuring params (([,l])=>, ([k,v])=>, ([v,l])=>); no-cache meta tags for PWA; Sofía onboarded as Lead UX/UI Designer |
 | v4.7 | May 10, 2026 | MSI tracking (pdfPrompt detection, reconciliation section, dashboard card, persistence); card filter History; fix: reconciled txs in PDF context; fix: double-const Safari crash; fix: ([k,v])=> IIFE Safari crash; validate_deploy.py pre-deploy gate |
 | v4.6 | May 10, 2026 | Gmail: amount fallthrough, prompt mejorado, +Amazon/Stripe formats, extractAmount+6, 60 días, auto-reset historial; duplicate dismiss; chart fix |
