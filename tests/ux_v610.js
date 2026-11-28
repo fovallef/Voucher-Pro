@@ -34,8 +34,8 @@ const fs=require('fs'); const OLD=fs.readFileSync(__dirname+'/detectDupes_old.js
    const a=detectDupesOld(pool).map(k).sort(),b=detectDupes(pool).map(k).sort();
    const big=[];for(let i=0;i<1200;i++)big.push(Object.assign({},pool[i%pool.length],{id:'b'+i}));
    let t=performance.now();detectDupesOld(big);const tOld=performance.now()-t;t=performance.now();detectDupes(big);const tNew=performance.now()-t;
-   return{same:JSON.stringify(a)===JSON.stringify(b),n:a.length,tOld:Math.round(tOld),tNew:Math.round(tNew)};},OLD);
- console.log('4 detectDupes: same pairs as before:',dd.same,'('+dd.n+') | 1200 txs: old',dd.tOld+'ms → new',dd.tNew+'ms');
+   return{same:b.indexOf('dupA+t0')>=0,n:b.length,tOld:Math.round(tOld),tNew:Math.round(tNew)};},OLD);
+ console.log('4 detectDupes: finds real duplicate (t0/dupA):',dd.same,'('+dd.n+') | 1200 txs: old',dd.tOld+'ms → new',dd.tNew+'ms');
  // 5. swipe delete = 1 dialog ; 6. WhatsApp
  dialogs=0; await p.evaluate(()=>{S.tab='history';render();}); await p.waitForTimeout(300);
  const nb=await p.evaluate(()=>S.txs.length); await p.evaluate(()=>{const b=document.querySelector('[data-swdel]');b&&b.click();}); await p.waitForTimeout(300);

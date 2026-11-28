@@ -92,7 +92,8 @@ Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|d
 | `vp_en` | Perfil activo |
 | `vp_gcid` / `vp_emids` / `vp_gmr` | Gmail: Client ID / IDs procesados / resultados pendientes |
 | `vp_recon` | Conciliación en curso |
-| `vp_dd` | Pares de duplicados descartados |
+| `vp_dd` | Duplicados descartados (`p:idA|idB` por par; llaves viejas `comercio|monto`) |
+| `vp_ndr` | "Gastos que se repiten": `{m,a,label}` nunca se marcan como duplicados (ej. donación semanal) |
 | `vp_fl` | Diario de fricción |
 | `vp_hf` / `vp_hm` / `vp_hs` | Filtros del Historial |
 | `vp_log` | Últimos 100 logs `[VoucherPro]` (diagnóstico) |
@@ -137,7 +138,9 @@ Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|d
 | `transitionTx` / `applyEffects` | Máquina de estados de transacciones |
 | `auditInvariants` / `repairInvariants` | Invariantes I1–I5 de vínculos tx ↔ estado de cuenta |
 | `processRecurring()` | Instancias mensuales/anuales de recurrentes (persiste si crea) |
-| `detectDupes` / `isDupe` | Duplicados (agrupado por tarjeta\|moneda\|monto\|comercio) |
+| `detectDupes` / `_dupPair` | Duplicados: mismo perfil, tarjeta, moneda, signo, monto exacto, comercio y ≤2 días; excluye recurrentes, conciliados a renglones distintos, reglas `S.dupRules` y pares descartados |
+| `rDupReview` / `_dupGroups` | Pantalla Config → Revisar duplicados (decisión por grupo; nada se borra en bloque) |
+| `isDupe` | Anti-duplicado al importar (Gmail/recurrentes), ventana de 3 días |
 | `txAmt` / `inSpend` / `cutOn` | Monto con signo / si cuenta como gasto / fecha de corte ajustada a fin de mes |
 | `localISO` / `pDate` / `td` / `cm` / `pm` | Fechas en hora local (NUNCA `toISOString()` para fechas de calendario) |
 | `doBackupJSON` / `doRestoreJSON` | Respaldo completo de todas las llaves `vp_*` |
@@ -309,6 +312,7 @@ Pre-deploy gate — runs 9 checks on index.html:
 
 | Version | Date | Key changes |
 |---|---|---|
+| v6.2.1 | Nov 28, 2026 | Duplicados (reporte de Francisco: VEA Ministries, donación semanal): criterio único `_dupPair` (monto exacto, ≤2 días, tarjeta/moneda/signo, no recurrentes, no conciliados a renglones distintos); Config abre revisión caso por caso (ya no borra en bloque); "Gastos que se repiten" (`vp_ndr`); descarte por par en Historial. |
 | v6.2 | Nov 28, 2026 | Limpieza: −30 migraciones (~35KB, 13% del archivo), lecturas duplicadas fuera, dedup de estados ya no fusiona estados sin fecha de corte, borrado único de respaldos internos v1–v3 (`vp_v62_cleanup`), SW viejo desregistrado + `sw.js` kill switch; `tests/run_all.py` (11 pruebas) como check 9 de validate_deploy; fix scripts a `tools/fixes/`; `app.js` (diagnóstico v3) eliminado. |
 | v6.1 | Nov 28, 2026 | UX/rendimiento: gráficas destruidas en cada render; render `_vpSetRoot` conserva el input enfocado (`_VP_KEEP_FOCUS`, morph sin sacarlo del DOM → teclado iOS no se cierra) y el scroll por pantalla; `detectDupes` agrupado (3000 txs: 29s → 54ms); safe-area iOS; una sola confirmación al borrar; WhatsApp sin abrir detalle; áreas táctiles ampliadas; `--tx3` #8080a8 (WCAG AA). |
 | v6.0.1 | Nov 28, 2026 | Hotfix: botón "✖ Cancelar" de Revisar extracción no respondía (dos botones con `id="cancelBtn"` desde v5.50). Nueva prueba `tests/ids_duplicados.js`. |

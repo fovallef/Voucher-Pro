@@ -26,9 +26,12 @@ SUITE = [
     ('cancelar_review_v601.js', [r'abajo\)\s+→ screen: main \| borrador descartado: true \| no se guardó nada: true', r'arriba\)\s+→ screen: main \| borrador descartado: true', r'errors: none']),
     ('ids_duplicados.js', [r'review\s+ok', r'settings\s+ok', r'history\s+ok']),
     ('ux_v610.js', [r'alive (\d+) \| alive & on screen \1\b', r'same input kept focused: true \| value Uber', r'after re-render 400 \| after opening/closing detail 400',
-                    r'same pairs as before: true', r'dialogs 1 \| deleted 1', r'detail opened\? false', r'--tx3 #8080a8', r'page errors: none']),
+                    r'finds real duplicate \(t0/dupA\): true', r'dialogs 1 \| deleted 1', r'detail opened\? false', r'--tx3 #8080a8', r'page errors: none']),
     ('limpieza_v620.js', [r'"backups":0', r'"stmts":"S1,N1,N2"', r'"bg":"\{\\"restaurantes\\":4000\}"', r'"audit":0', r'2nd start: txs 2 stmts 3 \| errors: none']),
     ('sw_retirado_v620.js', [r'after loading v6\.\d+: registrations = 0']),
+    ('duplicados_v621.js', [r'1 review screen groups: \["VEA Ministries — \$500\.00 MXN","Uber — \$150\.00 MXN","Café Punta del Cielo — \$60\.00 MXN"\]',
+                            r'removed vea4g\? true \| kept vea4 \(escaneo\): true \| weekly VEA kept: 4', r'groups \[\] \| rules \[\["Café Punta del Cielo",null\]\]',
+                            r'4 after restart: rules 1 \| pairs 0', r'Café group back: \["Café Punta del Cielo — \$60\.00 MXN"\] \| audit: 0 \| errors: none']),
 ]
 
 
