@@ -352,6 +352,8 @@ Pre-deploy gate — runs 7 checks on index.html:
 
 | Version | Date | Key changes |
 |---|---|---|
+| v5.97 | Nov 28, 2026 | Gmail: marcar procesado solo con clasificación válida; token con expiración + reintento 401; error real si todas las búsquedas fallan; paginación; UTF-8; moneda detectada en cuerpo; fecha del encabezado; prioridad de montos; perfil activo y categoría válida; cancelar detiene la corrida; EUR→MXN. |
+| v5.96 | Nov 28, 2026 | Cifras: reembolsos restan (`txAmt`), canceladas/ignoradas fuera (`inSpend`), recurrentes solo plantillas, proyección solo mes en curso sin extrapolar MSI, corte 29–31 (`cutOn`), forecast MXN/USD separado; FSM status derivado; cancelar suscripción ya no cancela el cargo (migración `vp_v596_unc_fix`). Validado en iPhone. |
 | v5.95 | Nov 28, 2026 | Modelos por tarea: Sonnet 5.5 (vouchers, PDF) y Haiku 5.5 (Gmail, prueba de key) vía `_claudeReq` (lee solo bloques text, stop_reason, reintentos/backoff, timeout, fallback de servidor). Validado en iPhone. |
 | v5.94 | Nov 28, 2026 | Hotfix integridad (PLAN_MEJORAS_v6 Fase 0): carga de llaves antes del persist global + guard `S._loaded`; XSS esc()+CSP; fechas locales `localISO`/`pDate`; processRecurring sin duplicados; respaldo JSON completo. Validado en iPhone. |
 | v4.9–v5.93 | May 2026 | Ver BRIEF_2/3/4_SEBASTIAN.md y BUG_HUNT_KAI_00x.md |
