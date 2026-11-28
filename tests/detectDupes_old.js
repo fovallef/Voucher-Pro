@@ -1,0 +1,3 @@
+function detectDupesOld(txs){const dupes=[];for(let i=0;i<txs.length;i++)for(let j=i+1;j<txs.length;j++){const a=txs[i],b=txs[j];const days=Math.abs(new Date(a.date)-new Date(b.date))/(1000*60*60*24);if(a.card===b.card&&a.merchant.toLowerCase()===b.merchant.toLowerCase()&&Math.abs(parseFloat(a.amount||0)-parseFloat(b.amount||0))<0.01&&a.currency===b.currency&&days<=7&&!a.isRecurring&&!a.isRecurringInstance&&!b.isRecurringInstance&&Math.sign(parseFloat(a.amount||0))===Math.sign(parseFloat(b.amount||0))){if(!dupes.some(d=>d.ids.includes(a.id)&&d.ids.includes(b.id)))
+dupes.push({merchant:a.merchant,amount:parseFloat(a.amount||0),currency:a.currency,card:a.card,dates:[a.date,b.date],ids:[a.id,b.id],days:Math.round(days)});}}
+return dupes;}

@@ -148,8 +148,8 @@ Hoy todo usa `claude-sonnet-4-20250514` ($3/$15).
 | ✅ v5.96 | 1A + 1B — **desplegada y validada 28-nov** | Medio |
 | ✅ v5.97 | 1D Gmail — **desplegada y validada 28-nov** | Bajo |
 | ✅ v5.98 | 1C Conciliación — **desplegada y validada 28-nov** | Alto |
-| ✅ v6.0 | Resto de Fase 2: structured outputs, imagen 1568px, Gmail en paralelo — lista para desplegar | Medio |
-| v6.1 | Fase 3 | Bajo |
+| ✅ v6.0 | Resto de Fase 2 — **desplegada y validada 28-nov** (+ hotfix v6.0.1 botón Cancelar) | Medio |
+| ✅ v6.1 | Fase 3 (sin migración de imágenes a IndexedDB, queda como v6.1b opcional) — lista para desplegar | Bajo |
 | v6.2 | Fase 4 limpieza | Medio — exportar JSON antes |
 | v6.3+ | Fase 5 | Features |
 

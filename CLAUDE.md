@@ -352,6 +352,7 @@ Pre-deploy gate — runs 7 checks on index.html:
 
 | Version | Date | Key changes |
 |---|---|---|
+| v6.1 | Nov 28, 2026 | UX/rendimiento: gráficas destruidas en cada render; render `_vpSetRoot` conserva el input enfocado (`_VP_KEEP_FOCUS`, morph sin sacarlo del DOM → teclado iOS no se cierra) y el scroll por pantalla; `detectDupes` agrupado (3000 txs: 29s → 54ms); safe-area iOS; una sola confirmación al borrar; WhatsApp sin abrir detalle; áreas táctiles ampliadas; `--tx3` #8080a8 (WCAG AA). |
 | v6.0.1 | Nov 28, 2026 | Hotfix: botón "✖ Cancelar" de Revisar extracción no respondía (dos botones con `id="cancelBtn"` desde v5.50). Nueva prueba `tests/ids_duplicados.js`. |
 | v6.0 | Nov 28, 2026 | Eficiencia: structured outputs (`VP_SCHEMA` scan/pdf/email vía `output_config.format`, con reintento sin esquema si la API lo rechaza); imagen a Claude redimensionada 1568px q0.85 (`resizeForAPI`), guardada 720px q0.5; Gmail en paralelo (`_pool`, 4 a la vez, renovación de sesión compartida); prompt PDF solo pendientes de 120 días. |
 | v5.98 | Nov 28, 2026 | (Validado en iPhone) Conciliación: motor `reconMatch` (perfil+tarjeta+moneda+signo, ±$1/1%, stopwords, puntuación y asignación 1:1); matches de Claude validados o convertidos en sugerencia "¿Es este?" (Sí/No); excluye disputados/ignorados/cancelados y conciliados con otro estado; parcialidad MSI reconocida (`msi_of`) sin alta doble; re-subida conserva `paidAt` y re-vincula; compromisos MSI sin duplicados con inicio desde corte; Alta/Recurrente/Disputa heredan tarjeta y moneda. |
