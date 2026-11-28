@@ -1,4 +1,3 @@
-// v6.0: tiempo de importación Gmail en paralelo (opcional: segundo archivo para comparar). node tests/gmail_paralelo_v600.js index.html [anterior.html]
 const { chromium } = require('playwright');
 const b64u = s => Buffer.from(s,'utf8').toString('base64').replace(/\+/g,'-').replace(/\//g,'_');
 (async()=>{

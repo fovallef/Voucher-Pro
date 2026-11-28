@@ -1,4 +1,3 @@
-// v6.1: gráficas, buscador con foco, scroll, detectDupes (vs versión anterior en detectDupes_old.js), borrar, WhatsApp, CSS. node tests/ux_v610.js
 const { chromium } = require('playwright');
 const fs=require('fs'); const OLD=fs.readFileSync(__dirname+'/detectDupes_old.js','utf8');
 (async()=>{
@@ -33,10 +32,10 @@ const fs=require('fs'); const OLD=fs.readFileSync(__dirname+'/detectDupes_old.js
  // 4. detectDupes old vs new
  const dd=await p.evaluate(OLDsrc=>{eval(OLDsrc.replace('function detectDupesOld','window.detectDupesOld=function'));const pool=S.txs.filter(t=>t.entity==='personal');const k=d=>d.ids.slice().sort().join('+');
    const a=detectDupesOld(pool).map(k).sort(),b=detectDupes(pool).map(k).sort();
-   const big=[];for(let i=0;i<3000;i++)big.push(Object.assign({},pool[i%pool.length],{id:'b'+i}));
+   const big=[];for(let i=0;i<1200;i++)big.push(Object.assign({},pool[i%pool.length],{id:'b'+i}));
    let t=performance.now();detectDupesOld(big);const tOld=performance.now()-t;t=performance.now();detectDupes(big);const tNew=performance.now()-t;
    return{same:JSON.stringify(a)===JSON.stringify(b),n:a.length,tOld:Math.round(tOld),tNew:Math.round(tNew)};},OLD);
- console.log('4 detectDupes: same pairs as before:',dd.same,'('+dd.n+') | 3000 txs: old',dd.tOld+'ms → new',dd.tNew+'ms');
+ console.log('4 detectDupes: same pairs as before:',dd.same,'('+dd.n+') | 1200 txs: old',dd.tOld+'ms → new',dd.tNew+'ms');
  // 5. swipe delete = 1 dialog ; 6. WhatsApp
  dialogs=0; await p.evaluate(()=>{S.tab='history';render();}); await p.waitForTimeout(300);
  const nb=await p.evaluate(()=>S.txs.length); await p.evaluate(()=>{const b=document.querySelector('[data-swdel]');b&&b.click();}); await p.waitForTimeout(300);

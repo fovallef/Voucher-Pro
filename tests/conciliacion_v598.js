@@ -1,4 +1,3 @@
-// Escenario de conciliación v5.98 (estado Amex simulado + respuesta de Claude simulada): python3 -m http.server 8765 --bind 127.0.0.1 && node tests/conciliacion_v598.js [archivo.html]
 const { chromium } = require('playwright');
 const T=(id,o)=>Object.assign({id,entity:'personal',currency:'MXN',time:'12:00',card:'American Express',status:'pending',lifecycle:'captured',category:'otros_p',createdAt:'2026-11-01T00:00:00Z'},o);
 const S0={id:'S0',entity:'personal',bank:'American Express',cutDate:'2026-10-15',currency:'MXN',statement_txs:[{id:'s0a',merchant:'BEST BUY',amount:24000,date:'2026-09-02',status:'matched',matched_id:'laptop'},{id:'s0b',merchant:'UBER TRIP',amount:95,date:'2026-10-14',status:'matched',matched_id:'uberOct'}],msi_charges:[],uploadedAt:'2026-10-16'};

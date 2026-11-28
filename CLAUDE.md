@@ -19,101 +19,85 @@
 ## Repository
 
 ```
-github.com/fovallef/Voucher-Pro  (public, branch: main)
-├── index.html    (~8KB)    Shell: CSS + Chart.js CDN + JS loader
-├── app.js        (~106KB)  Full application logic
-├── README.md               User-facing documentation
-└── CLAUDE.md               This file — Claude Code context
+github.com/fovallef/Voucher-Pro  (public, branch: main → GitHub Pages)
+├── index.html          (~228KB) TODA la app: CSS + 4 bloques <script> inline + Chart.js CDN
+├── validate_deploy.py  Gate pre-deploy (9 checks, incluye la suite de pruebas)
+├── tests/              Suite Playwright (python3 tests/run_all.py) — simula Claude/Gmail/Google
+├── tools/fixes/        Scripts de cambio históricos (uno por versión, se corren desde la raíz)
+├── sw.js               "Kill switch": desregistra el Service Worker viejo (v5.85–5.89)
+├── PLAN_MEJORAS_v6.md  Plan de mejoras vigente (auditoría nov 2026)
+├── BRIEF_*/BUG_HUNT_*  Briefs de producto (Sebastián) y bug hunts (Kai)
+├── README.md           Documentación para el usuario
+└── CLAUDE.md           Este archivo
 ```
 
-**Live URL:** `https://fovallef.github.io/Voucher-Pro/`  
-**Deploy time:** ~2 minutes after push to main
+**Live URL:** `https://fovallef.github.io/Voucher-Pro/` · **Deploy:** ~2 min después del push a main
 
 ---
 
 ## CRITICAL — Safari iOS Constraints
 
-> Violating these will cause silent blank screen failures. Francisco has spent hours debugging these.
+> Violar estas reglas puede causar pantalla en blanco silenciosa en el iPhone de Francisco.
 
-1. **No inline scripts > ~80KB** — Safari iOS kills them silently with no error
-2. **Solution in use:** `<script type="text/plain" id="vp-code">` — JS embedded as non-executable text, tiny 3-line inline script reads `.textContent` and appends it as a real `<script>` tag
-3. **Blob URL approach — REJECTED** — Safari blocks `URL.createObjectURL()` for script loading
-4. **fetch() for app.js — REJECTED** — returns 404 in Safari PWA context
-5. **External `<script src="app.js">` alone — REJECTED** — also failed in testing
-6. **Nested template literals** — crash Safari parser. Always extract to helper functions instead
-7. **`'use strict'`** — keep it, it works fine
-8. **Chart.js CDN must load BEFORE app.js** in index.html
+1. **Nunca pedir desinstalar/re-anclar la PWA** — se pierde localStorage (todos los datos).
+2. **Template literals anidados** — la regla histórica era evitarlos; hoy existen ~37 y la app funciona en iOS 18. No agregar nuevos: usar helpers o concatenación.
+3. **Destructuring en parámetros de arrow** (`([k,v])=>`) — prohibido (crash confirmado en IIFE). `validate_deploy.py` lo bloquea.
+4. **Service Worker** — NO funciona en iOS PWA standalone; se usa el banner de versión (fetch de `index.html?_t=` cada 3 min).
+5. **Tamaño de scripts inline** — la regla vieja de "<80KB" ya no aplica: el bloque principal mide ~135KB y funciona. El loader `text/plain` ya no se usa.
+6. **Chart.js** se carga por CDN (cdnjs 4.4.0) antes del código de la app. Las gráficas reciben el *context* 2D.
+7. **CSP** (v5.94): `connect-src` limitado a api.anthropic.com, gmail/googleapis, accounts.google.com, api.frankfurter.app. Un host nuevo debe agregarse ahí.
+8. **`focus()` fuera de un gesto del usuario no abre el teclado en iOS** — por eso `_vpSetRoot` conserva el input enfocado en vez de re-crearlo.
 
 ---
 
 ## Architecture
 
-> **Nota v5.94 (nov 2026):** el loader `text/plain` ya NO se usa; index.html tiene 4 bloques `<script>` inline ejecutables (el principal ~165KB) y funciona en el iPhone. Plan vigente: `PLAN_MEJORAS_v6.md`. Pruebas: `tests/` (Playwright, servir con `python3 -m http.server 8765`).
+### index.html
+- `<head>`: metas PWA + CSP + `<style>` (tokens en `:root`, `--tx3:#8080a8`)
+- Bloque 1 (~135KB): handlers globales de error/log, constantes, estado `S`, `persist`/`loadState`, cliente Claude, FSM, conciliación, render y pantallas
+- Bloques 2–3: escaneo (imágenes), conciliación/PDF, CSV, Gmail
+- Bloque 4: banner "Nueva versión" (compara `APP_VERSION` con el servidor)
 
-### index.html structure
-```html
-<head>
-  <!-- meta tags, CSS inline -->
-</head>
-<body>
-  <div id="root"><!-- static splash screen --></div>
-  <script src="Chart.js CDN"></script>
-  <script type="text/plain" id="vp-code">
-    <!-- ENTIRE app.js content embedded here -->
-  </script>
-  <script>
-    // 3-line loader: reads vp-code.textContent, creates script tag
-    var c = document.getElementById('vp-code').textContent;
-    var s = document.createElement('script');
-    s.textContent = c;
-    document.head.appendChild(s);
-  </script>
-</body>
-```
-
-### app.js structure (106KB, vanilla JS)
-- `'use strict'` at top
-- Global error handlers (`window.onerror`, `unhandledrejection`)
-- CONSTANTS section (APP_VERSION, DEFAULT_PCARDS, TEMPLATES, etc.)
-- STATE object `S` — single source of truth
-- `loadState()` / `persist()` — localStorage read/write
-- `render()` + `attach*()` — main render loop (innerHTML replacement)
-- Feature modules: scan, manual, gmail, history, reconcile, dashboard, settings
-- Helper functions at bottom
+### Render
+- `render()` → `requestAnimationFrame(_doRender)`; `_doRender` arma el HTML de la pantalla y llama `_vpSetRoot(root, html)`, que guarda/restaura el scroll por pantalla y conserva el input enfocado si está en `_VP_KEEP_FOCUS`.
+- `attachEvents()` re-engancha listeners en cada render (los que van a nodos persistentes deben usar `{signal:getSig()}` o un guard).
+- Las gráficas se destruyen en cada render y `initCharts` las recrea (60 ms después).
 
 ### State Object `S`
 ```javascript
 S = {
-  tab, screen, entity,           // navigation
-  apiKey, gmailClientId,         // credentials
-  txs,                           // all transactions array
-  pCards, eCards, msiCards,      // card lists
-  pCats, eCats,                  // category lists
-  statements,                    // statement history array
-  reconRes, insRes,              // reconciliation results
-  cur, manualForm,               // current voucher / form state
-  gmailToken, importedEmailIds,  // gmail state
-  gmailImportResults,            // gmail scan results
-  loading, error,                // UI state
-  templates                      // expense templates
+  tab, screen, entity,                 // navegación ('personal' | 'empresarial')
+  apiKey, gmailClientId, gmailToken, gmailTokenExp,
+  txs, statements, msiCommitments,     // datos
+  pCards, eCards, msiCards, pCats, eCats, budgets,
+  reconRes, cur, manualForm, txDetail, editModal, disputeModal,
+  gmailResults, importedEmailIds, dismissedDupes, frictionLog,
+  hFilter, histMonth, histSearch, dashMonth,
+  loading, error, charts, _loaded      // _loaded: persist() se bloquea hasta terminar de cargar
 }
 ```
+Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|disputed|resolved|cancelled|ignored`); `status` se deriva con `txStatus()` en cada `persist`. Cambios de estado → `transitionTx()`. Reembolso = `isRefund` (montos con signo vía `txAmt()`).
 
 ### localStorage Keys
-| Key | Content |
+| Key | Contenido |
 |---|---|
-| `vp_k` | Anthropic API key |
-| `vp_t` | Transactions array (JSON) |
-| `vp_pc` | Personal cards |
-| `vp_ec` | Business cards |
-| `vp_pcat` | Personal categories |
-| `vp_ecat` | Business categories |
-| `vp_en` | Current entity (personal/empresarial) |
-| `vp_st` | Statement history |
-| `vp_gcid` | Google OAuth Client ID |
-| `vp_emids` | Processed Gmail email IDs |
-
----
+| `vp_k` | API key de Anthropic (no va en el respaldo JSON) |
+| `vp_t` | Transacciones (incluye imágenes b64) |
+| `vp_st` | Estados de cuenta (con `statement_txs`, `msi_charges`, `paidAt`) |
+| `vp_pc` / `vp_ec` | Categorías personal / empresarial |
+| `vp_pcd` / `vp_ecd` | Tarjetas personal / empresarial (`{name,cutDay}`) |
+| `vp_msi` | Tarjetas con MSI |
+| `vp_msic` | Compromisos MSI |
+| `vp_bg` | Presupuestos por categoría |
+| `vp_en` | Perfil activo |
+| `vp_gcid` / `vp_emids` / `vp_gmr` | Gmail: Client ID / IDs procesados / resultados pendientes |
+| `vp_recon` | Conciliación en curso |
+| `vp_dd` | Pares de duplicados descartados |
+| `vp_fl` | Diario de fricción |
+| `vp_hf` / `vp_hm` / `vp_hs` | Filtros del Historial |
+| `vp_log` | Últimos 100 logs `[VoucherPro]` (diagnóstico) |
+| `vp_last_audit*` | Throttle de la auditoría de invariantes |
+| `vp_v5xx_*`, `vp_v596_unc_fix`, `vp_v62_cleanup`, `vp_gv8` | Banderas de migraciones ya ejecutadas — NO borrar (evitan re-ejecución si se regresa a una versión vieja) |
 
 ## Credentials & Config
 
@@ -141,41 +125,41 @@ S = {
 
 ## Key Functions
 
-| Function | Purpose |
+| Función | Propósito |
 |---|---|
-| `callClaude(msgs, maxTok)` | Base API call to Anthropic |
-| `doImg(e)` | Two-pass voucher scanning (camera/gallery) |
-| `doPDF(e)` | Bank statement reconciliation via Claude |
-| `doGmailImport()` | Gmail OAuth + search + Claude parsing |
-| `parseEmailWithClaude(email)` | Classify email as cargo_real/programado/reembolso/otro |
-| `gmailCard(r,i)` | Render Gmail result card (helper, avoids nested templates) |
-| `stmtCard(s)` | Render statement history card (helper, avoids nested templates) |
-| `mCard(str)` | Map card type string → known card name |
-| `mCat(hint,cats,entity)` | Map category hint → category ID |
-| `processRecurring()` | Auto-register monthly recurrences on startup |
-| `sj(raw)` | Safe JSON parser, strips markdown fences |
-| `b64(f)` | FileReader → base64 string |
-| `uid()` | Generate unique ID |
-| `esc(s)` | HTML escape string |
+| `_claudeReq(task,msgs,maxTok,schema)` | Cliente Claude: modelo/effort por tarea (`VP_AI`), reintentos, timeout, structured outputs, red de seguridad |
+| `callClaude` / `callClaudePDF` | Envoltorios de `_claudeReq` (`VP_SCHEMA.scan/pdf/email`) |
+| `doImg(e)` | Escaneo de voucher (`resizeForAPI` 1568px para Claude, `compressImage` 720px para guardar) |
+| `doPDF(e)` | Estado de cuenta → `reconMatch()` (puntuación + 1:1 + sugerencias) |
+| `reconMatch` / `_rcEval` | Motor de conciliación (perfil, tarjeta, moneda, signo, ±$1/1%, MSI `msi_of`) |
+| `doGmailImport()` | Gmail paginado y en paralelo (`_pool`, 4), marca procesado solo si la clasificación es válida |
+| `parseEmail(em)` | Clasificación de correo (Haiku 5.5, esquema con enum) |
+| `transitionTx` / `applyEffects` | Máquina de estados de transacciones |
+| `auditInvariants` / `repairInvariants` | Invariantes I1–I5 de vínculos tx ↔ estado de cuenta |
+| `processRecurring()` | Instancias mensuales/anuales de recurrentes (persiste si crea) |
+| `detectDupes` / `isDupe` | Duplicados (agrupado por tarjeta\|moneda\|monto\|comercio) |
+| `txAmt` / `inSpend` / `cutOn` | Monto con signo / si cuenta como gasto / fecha de corte ajustada a fin de mes |
+| `localISO` / `pDate` / `td` / `cm` / `pm` | Fechas en hora local (NUNCA `toISOString()` para fechas de calendario) |
+| `doBackupJSON` / `doRestoreJSON` | Respaldo completo de todas las llaves `vp_*` |
+| `_vpSetRoot` / `_vpMorph` | Render que conserva foco y scroll |
+| `sj(raw)` | Parser JSON tolerante (fences y prosa) |
+| `esc(s)` / `h(s)` | Escape HTML — usar en TODO dato que venga de Claude, correo, PDF o usuario |
 
 ---
 
 ## Release Protocol
 
 ```bash
-# NEVER have Francisco uninstall or re-anchor the PWA — localStorage data will be lost
-
-# 1. Edit app.js and/or index.html
-# 2. Commit and push to main
-git add .
-git commit -m "feat: description of change"
-git push origin main
-# 3. Wait 2 minutes for GitHub Pages
-# 4. Francisco: close app from multitasking → reopen from home screen icon
-# 5. Verify APP_VERSION in header
+# NUNCA pedir a Francisco desinstalar o re-anclar la PWA — se pierden los datos
+# 1. Escribir tools/fixes/fix_vX_Y.py (reemplazos exactos con verificación de conteo) y correrlo desde la raíz
+python3 tools/fixes/fix_vX_Y.py
+# 2. Gate: sintaxis, patrones Safari, tamaño y suite de pruebas (11 pruebas, ~1 min)
+python3 validate_deploy.py          # EXIT 1 = bloqueado
+# 3. Commit en la rama de trabajo; publicar a main solo con aprobación explícita de Francisco
+git push origin HEAD:main
+# 4. Francisco: tocar "Actualizar" en el banner (o cerrar y reabrir) y verificar APP_VERSION
 ```
-
----
+Si un cambio toca datos del usuario: pedir primero un respaldo JSON (⚙️ Config → 🛟 Respaldo completo).
 
 ## v4.5 Features (implemented May 9, 2026)
 
@@ -207,12 +191,12 @@ git push origin main
 
 ## Known Issues / Watch Out
 
-- **Nested template literals** crash Safari — always use helper functions or string concatenation
-- **Gmail import marks ALL searched email IDs as processed** even if classified as "otro" — prevents re-processing on next import. This is intentional but means if Claude misclassifies an email, it won't be retried unless Francisco clears `vp_emids` from localStorage.
-- **`r.children.length===0`** check in unhandledrejection handler may fail to show error if root has static content from splash screen
-- **processRecurring()** runs on every startup — if clock is wrong it could double-register
-- **Chart.js "Por Tarjeta"** — confirmed working as of v4.3 (was thought to be broken, isn't)
-- **Statement on Claude failure** — resuelto: solo se guarda si `res.card_name` o `res.statement_txs.length > 0`, de lo contrario lanza error específico
+- **Imágenes en localStorage** — desde v6.0 cada voucher guarda ~30–80KB; la cuota de iOS es ~5MB. Pendiente opcional: mover imágenes a IndexedDB (v6.1b).
+- **Sugerencias rechazadas** ("No es") en conciliación reaparecen si se vuelve a subir el mismo estado de cuenta.
+- **Propagación MSI estado→tx** (`tx.msi` desde `msi_charges`) no es automática en `doPDF`; la parcialidad sí se reconoce (`msi_of`).
+- **Gmail**: correos con fallo se reintentan en la próxima importación; los clasificados como "otro" quedan marcados (borrar `vp_emids` para re-procesar todo).
+- **`r.children.length===0`** en el handler de `unhandledrejection` puede no mostrar el error si el root tiene contenido.
+- **Advertencias conocidas de validate_deploy**: template literal dentro de `${}` y una asignación directa de `t.lifecycle` (re-subida de estado, intencional).
 
 ---
 
@@ -250,41 +234,12 @@ git push origin main
 ## Development Workflow for Claude Code
 
 ```bash
-# Clone the repo
-git clone https://github.com/fovallef/Voucher-Pro.git
-cd Voucher-Pro
-
-# Files to edit:
-# - app.js: all JavaScript logic
-# - index.html: rebuild after changing app.js (embed app.js into <script type="text/plain">)
-
-# After editing app.js, rebuild index.html:
-python3 rebuild.py  # (create this script — see below)
-
-# rebuild.py template:
-# reads index.html template + app.js
-# embeds app.js into <script type="text/plain" id="vp-code">
-# writes final index.html
+# Los cambios se hacen con un script Python de reemplazos exactos (el código está minificado en index.html)
+python3 tools/fixes/fix_vX_Y.py      # aborta sin escribir si un reemplazo no coincide
+python3 validate_deploy.py            # incluye tests/run_all.py
+# Para leer el código: extraer los <script> y formatear con prettier (instalado en las sesiones de Claude Code)
 ```
-
-### rebuild.py (create this in the repo)
-```python
-#!/usr/bin/env python3
-# rebuild.py — embeds app.js into index.html for Safari iOS compatibility
-
-TEMPLATE = 'index_template.html'  # index.html without the vp-code content
-APP_JS   = 'app.js'
-OUTPUT   = 'index.html'
-
-with open(TEMPLATE) as f: template = f.read()
-with open(APP_JS) as f: js = f.read()
-
-# Replace placeholder with actual JS
-result = template.replace('<!-- APP_JS_PLACEHOLDER -->', js)
-
-with open(OUTPUT, 'w') as f: f.write(result)
-print(f'Built index.html ({len(result):,} bytes)')
-```
+Las pruebas (`tests/*.js`) levantan Chromium headless contra `http://127.0.0.1:8765` (run_all.py inicia el servidor) y simulan Claude/Gmail/Google con `page.route`, así que no gastan tokens ni requieren llaves.
 
 ---
 
@@ -316,7 +271,7 @@ All changes to VoucherPro go through this mandatory 4-step gate:
 
 ### validate_deploy.py
 
-Pre-deploy gate — runs 7 checks on index.html:
+Pre-deploy gate — runs 9 checks on index.html:
 1. Extracts `<script>` blocks
 2. Node.js syntax check (`node --check`) — skipped if Node not available
 3. Brace balance `{` / `}`
@@ -324,6 +279,8 @@ Pre-deploy gate — runs 7 checks on index.html:
 5. Backtick balance in `rReconResult`
 6. `APP_VERSION` present
 7. File size < 300KB
+8. Migration blocks sin persist
+9. Suite de pruebas automáticas (`tests/run_all.py`, requiere Node + Playwright; `--sin-pruebas` la omite con advertencia)
 
 **Safari-forbidden patterns (ERROR level — always block deploy):**
 - `const const` / `let let` / `var var` — double declaration SyntaxError
@@ -352,6 +309,7 @@ Pre-deploy gate — runs 7 checks on index.html:
 
 | Version | Date | Key changes |
 |---|---|---|
+| v6.2 | Nov 28, 2026 | Limpieza: −30 migraciones (~35KB, 13% del archivo), lecturas duplicadas fuera, dedup de estados ya no fusiona estados sin fecha de corte, borrado único de respaldos internos v1–v3 (`vp_v62_cleanup`), SW viejo desregistrado + `sw.js` kill switch; `tests/run_all.py` (11 pruebas) como check 9 de validate_deploy; fix scripts a `tools/fixes/`; `app.js` (diagnóstico v3) eliminado. |
 | v6.1 | Nov 28, 2026 | UX/rendimiento: gráficas destruidas en cada render; render `_vpSetRoot` conserva el input enfocado (`_VP_KEEP_FOCUS`, morph sin sacarlo del DOM → teclado iOS no se cierra) y el scroll por pantalla; `detectDupes` agrupado (3000 txs: 29s → 54ms); safe-area iOS; una sola confirmación al borrar; WhatsApp sin abrir detalle; áreas táctiles ampliadas; `--tx3` #8080a8 (WCAG AA). |
 | v6.0.1 | Nov 28, 2026 | Hotfix: botón "✖ Cancelar" de Revisar extracción no respondía (dos botones con `id="cancelBtn"` desde v5.50). Nueva prueba `tests/ids_duplicados.js`. |
 | v6.0 | Nov 28, 2026 | Eficiencia: structured outputs (`VP_SCHEMA` scan/pdf/email vía `output_config.format`, con reintento sin esquema si la API lo rechaza); imagen a Claude redimensionada 1568px q0.85 (`resizeForAPI`), guardada 720px q0.5; Gmail en paralelo (`_pool`, 4 a la vez, renovación de sesión compartida); prompt PDF solo pendientes de 120 días. |

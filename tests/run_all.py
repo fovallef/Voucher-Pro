@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""
+tests/run_all.py — corre la suite de pruebas automáticas de VoucherPro (Playwright + Chromium headless).
+
+Uso:  python3 tests/run_all.py          (desde la raíz del repo)
+Sale con código 1 si alguna prueba falla. Levanta un servidor local en 127.0.0.1:8765 si no hay uno.
+Las pruebas simulan Claude, Gmail y Google: no usan red ni API keys reales.
+"""
+import os, re, subprocess, sys, time, socket
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PORT = 8765
+
+# prueba -> expresiones que DEBEN aparecer en la salida
+SUITE = [
+    ('smoke_v594.js', [r'budgets \{"restaurantes":5000\} \| msic 1 \| frictionLog 1', r'expect 1\): 1\b', r'expect 2\): 2 \| instance has b64\? false',
+                       r'XSS executed\? false', r'has vp_k \(must be false\) false', r'after restore budgets: \{"restaurantes":5000\}', r'CSP violations: none', r'JS errors: none']),
+    ('api_client_v595.js', [r'scan thinking\+text\s+\{"comercio":"OXXO"', r'529 x2 then ok \(retries\)\s+"OK" \| calls 3', r'refusal\s+"THROW.*rechazo de seguridad',
+                            r'pdf truncated\s+"THROW.*se cortó', r'400 on fallbacks -> minimal retry\s+"OK" \| calls 2', r'401 bad key \(no retry\).*\| calls 1', r'page errors: none']),
+    ('gmail_v597.js', [r'1 marked IDs \(expect only m1\): \["m1"\]', r'"c":"MXN","d":"2026-11-25"', r'No se pudo consultar Gmail', r'"entity":"empresarial".*"validCat":true',
+                       r'4 after cancel: ids \[\] results 0', r'page errors: none']),
+    ('conciliacion_v598.js', [r'UBER TRIP \| 150 \| unrecognized', r'CARGO RARO \| 999 \| unrecognized', r'BEST BUY 03/12 \| 2000 \| matched \| MSI→Laptop',
+                              r'meli = reconciled @NEW \| audit: 0', r'MSI commitments: \[\["BEST BUY","2026-09-01"\]\]', r'paid: 2026-11-20 \| statements: 2 \| audit issues: none', r'page errors: none']),
+    ('eficiencia_v600.js', [r'1 schema check: OK', r'sent to Claude: 1568x1176', r'schema sent: true', r'retry minimal: OK', r'page errors: none']),
+    ('gmail_paralelo_v600.js', [r'max parallel fetches: 4 \| results: 12 \| marked: 12 \| order kept: true \| error: none']),
+    ('cancelar_review_v601.js', [r'abajo\)\s+→ screen: main \| borrador descartado: true \| no se guardó nada: true', r'arriba\)\s+→ screen: main \| borrador descartado: true', r'errors: none']),
+    ('ids_duplicados.js', [r'review\s+ok', r'settings\s+ok', r'history\s+ok']),
+    ('ux_v610.js', [r'alive (\d+) \| alive & on screen \1\b', r'same input kept focused: true \| value Uber', r'after re-render 400 \| after opening/closing detail 400',
+                    r'same pairs as before: true', r'dialogs 1 \| deleted 1', r'detail opened\? false', r'--tx3 #8080a8', r'page errors: none']),
+    ('limpieza_v620.js', [r'"backups":0', r'"stmts":"S1,N1,N2"', r'"bg":"\{\\"restaurantes\\":4000\}"', r'"audit":0', r'2nd start: txs 2 stmts 3 \| errors: none']),
+    ('sw_retirado_v620.js', [r'after loading v6\.\d+: registrations = 0']),
+]
+
+
+def server_up():
+    try:
+        with socket.create_connection(('127.0.0.1', PORT), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+def main():
+    srv = None
+    if not server_up():
+        srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1'], cwd=ROOT,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(30):
+            if server_up(): break
+            time.sleep(0.2)
+    failed = []
+    try:
+        for test, expects in SUITE:
+            t0 = time.time()
+            try:
+                out = subprocess.run(['node', os.path.join('tests', test)], cwd=ROOT, capture_output=True, text=True, timeout=240)
+                text = out.stdout + out.stderr
+            except subprocess.TimeoutExpired:
+                text = 'TIMEOUT'
+            # ids_duplicados: cualquier pantalla que no diga "ok" es falla
+            missing = [e for e in expects if not re.search(e, text)]
+            if test == 'ids_duplicados.js' and any(l.strip() and not l.rstrip().endswith('ok') for l in text.splitlines()):
+                missing.append('pantalla con IDs duplicados')
+            status = 'PASS' if not missing else 'FAIL'
+            print(f'  {status}  {test:<28} {time.time()-t0:5.1f}s')
+            if missing:
+                failed.append(test)
+                for m in missing: print(f'        falta: {m}')
+                print('        --- salida ---\n' + '\n'.join('        ' + l for l in text.splitlines()[-15:]))
+    finally:
+        if srv: srv.terminate()
+    print(f'\n  {len(SUITE)-len(failed)}/{len(SUITE)} pruebas pasaron')
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == '__main__':
+    main()

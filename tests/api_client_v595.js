@@ -1,4 +1,3 @@
-// Prueba del cliente Claude v5.95 con API simulada: python3 -m http.server 8765 --bind 127.0.0.1 && node tests/api_client_v595.js
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));

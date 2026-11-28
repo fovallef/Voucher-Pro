@@ -175,6 +175,30 @@ elif _gaps and _global_defensive:
 else:
     print(f'  {PASS} todos los migration blocks con persist explicito')
 
+# ── 9. SUITE DE PRUEBAS AUTOMÁTICAS (v6.2) ─────────────────────
+print('\n[9] Suite de pruebas automáticas (tests/run_all.py)...')
+if '--sin-pruebas' in sys.argv:
+    print(f'  {WARN} omitida por --sin-pruebas')
+    warnings.append('Suite de pruebas omitida (--sin-pruebas)')
+else:
+    import shutil as _sh, subprocess as _sp
+    _has_pw = False
+    if _sh.which('node'):
+        try:
+            _has_pw = _sp.run(['node', '-e', "require('playwright')"], capture_output=True, timeout=20).returncode == 0
+        except Exception:
+            _has_pw = False
+    if not _has_pw:
+        print(f'  {WARN} Node/Playwright no disponible — suite omitida (correr en una sesión de Claude Code)')
+        warnings.append('Suite de pruebas no ejecutada (sin Node/Playwright)')
+    else:
+        _r = _sp.run([sys.executable, 'tests/run_all.py'], capture_output=True, text=True, timeout=900)
+        print('\n'.join('  ' + l for l in _r.stdout.rstrip().splitlines()))
+        if _r.returncode != 0:
+            errors.append('Suite de pruebas automáticas con fallas (ver arriba)')
+        else:
+            print(f'  {PASS} suite completa en verde')
+
 # ── RESUMEN FINAL ──────────────────────────────────────────────
 print('\n' + '=' * 60)
 if errors:

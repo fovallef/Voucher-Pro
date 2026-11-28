@@ -1,4 +1,3 @@
-// v6.0.1: ambos botones Cancelar de Revisar extracción descartan el borrador. node tests/cancelar_review_v601.js
 const { chromium } = require('playwright');
 (async()=>{
  const br=await chromium.launch(); const p=await br.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));

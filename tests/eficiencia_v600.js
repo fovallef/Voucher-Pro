@@ -1,4 +1,3 @@
-// v6.0: esquemas JSON, imagen redimensionada y red de seguridad. python3 -m http.server 8765 --bind 127.0.0.1 && node tests/eficiencia_v600.js
 const { chromium } = require('playwright');
 (async()=>{
  const br=await chromium.launch(); const p=await br.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));

@@ -1,4 +1,3 @@
-// Auditoría: detecta IDs HTML duplicados en cada pantalla (getElementById solo engancha el primero). node tests/ids_duplicados.js
 const { chromium } = require('playwright');
 (async()=>{
  const br=await chromium.launch(); const p=await br.newPage();

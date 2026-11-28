@@ -142,18 +142,20 @@ In your Hotmail account, create a rule to forward all emails from `amazon.com.mx
 
 > ⚠️ **Do not uninstall or re-anchor the app. Only update `index.html` on GitHub → wait 2 min → close app from multitasking → reopen from icon. Data is preserved.**
 
-VoucherPro uses a two-file architecture:
+VoucherPro is a single-file app:
 
-- `index.html` — shell with CSS, loader, and embedded app code
-- `app.js` — full application logic (source file)
+- `index.html` — the whole app (CSS + inline scripts). This is the only file GitHub Pages serves.
+- `tests/` — automated tests; `tools/fixes/` — change scripts (one per version)
+
+> Before an update that touches data, make a backup: ⚙️ Config → 🛟 Respaldo completo (JSON).
 
 -----
 
 ## Architecture Notes
 
 - **No backend** — the app calls the Anthropic API directly from the browser using your personal API key
-- **Two-pass voucher scanning** — structured extraction first, simple fallback if needed
-- **Script loading** — uses `<script type="text/plain">` loader technique for Safari iOS compatibility
+- **Voucher scanning** — Claude Sonnet 5.5 with guaranteed JSON (structured outputs); Gmail classification with Claude Haiku 5.5
+- **Reconciliation** — local scoring engine with 1:1 matching; uncertain matches are shown as "¿Es este?" suggestions
 - **localStorage** — all transaction data, categories, card configs, and statement history persist across sessions
 - Data is scoped to the browser/device where the PWA is installed
 

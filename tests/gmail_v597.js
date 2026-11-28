@@ -1,4 +1,3 @@
-// Prueba de importación Gmail v5.97 con Google/Gmail/Claude simulados: python3 -m http.server 8765 --bind 127.0.0.1 && node tests/gmail_v597.js
 const { chromium } = require('playwright');
 const b64u = s => Buffer.from(s,'utf8').toString('base64').replace(/\+/g,'-').replace(/\//g,'_');
 const MSG = {

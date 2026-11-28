@@ -1,4 +1,3 @@
-// Prueba de humo v5.94: sirve el repo con `python3 -m http.server 8765 --bind 127.0.0.1` y corre `node tests/smoke_v594.js`
 const { chromium } = require('playwright');
 const url = 'http://127.0.0.1:8765/index.html';
 const now = new Date(); const ym = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
