@@ -135,6 +135,7 @@ Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|d
 | `callClaude` / `callClaudePDF` | Envoltorios de `_claudeReq` (`VP_SCHEMA.scan/pdf/email`) |
 | `doImg(e)` | Escaneo de voucher (`resizeForAPI` 1568px para Claude, `compressImage` 720px para guardar) |
 | `doPDF(e)` | Estado de cuenta → `reconMatch()` (puntuación + 1:1 + sugerencias) |
+| `_rcPrep` / `_rcPickRows` / `_rcMsiN` | Vinculación manual (v6.6): MSI por proporción, alias `tx.stmtAlias` |
 | `reconMatch` / `_rcEval` / `_rcLoose` | Motor de conciliación: vínculos automáticos con `conf` %, top-3 `cands` con %, parcialidad MSI `msi_of`; `doPDF` da de alta lo que no tiene candidatos (`needsReview`, `autoCreated:'stmt'`) |
 | `doGmailImport()` | Gmail paginado y en paralelo (`_pool`, 4), marca procesado solo si la clasificación es válida |
 | `parseEmail(em)` | Clasificación de correo (Haiku 5.5, esquema con enum) |
@@ -161,7 +162,7 @@ Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|d
 # NUNCA pedir a Francisco desinstalar o re-anclar la PWA — se pierden los datos
 # 1. Escribir tools/fixes/fix_vX_Y.py (reemplazos exactos con verificación de conteo) y correrlo desde la raíz
 python3 tools/fixes/fix_vX_Y.py
-# 2. Gate: sintaxis, patrones Safari, tamaño y suite de pruebas (17 pruebas, ~1.5 min)
+# 2. Gate: sintaxis, patrones Safari, tamaño y suite de pruebas (18 pruebas, ~1.5 min)
 python3 validate_deploy.py          # EXIT 1 = bloqueado
 # 3. Commit en la rama de trabajo; publicar a main solo con aprobación explícita de Francisco
 git push origin HEAD:main
@@ -319,6 +320,7 @@ Pre-deploy gate — runs 9 checks on index.html:
 
 | Version | Date | Key changes |
 |---|---|---|
+| v6.6 | Nov 28, 2026 | Conciliar: vincular manualmente un cargo con un registro de otro nombre (terminal Mercado Pago/Clip/Getnet): botón "🔗 Es un registro que ya tengo" en no reconocidos y "Era un registro que ya tenía" en altas automáticas (la borra y vincula); buscador por comercio/monto (`_rcPickRows`/`_rcPickPanel`); si el total = N × cargo pregunta y marca N MSI (`_rcMsiN`, tolerancia 0.2%/máx $1); aprende el nombre del estado en `tx.stmtAlias` → las siguientes mensualidades se concilian solas; candidato automático total = N × mensualidad. |
 | v6.5.2 | Nov 28, 2026 | Conciliar: estados de cuenta en dos secciones ordenadas por fecha de corte (`_stmtSections`): "⏳ Pendientes de conciliar" del más antiguo al más reciente y "📄 Historial" del más reciente al más antiguo (pedido de Francisco). |
 | v6.5.1 | Nov 28, 2026 | Protección contra estado de cuenta subido dos veces sin reconocerse como el mismo (tarjeta o corte mal leídos): cargo no reconocido con registro conciliado en OTRO estado (monto exacto, ≤5 días, comercio o ≤2 días, misma tarjeta si se identifica, fecha no posterior al corte del otro estado) se marca `ignored` + `dupOf`; sección "ya registrados" con "Es nuevo"; si son ≥50%, aviso y "Quitar esta subida duplicada". Corre con o sin alta automática. |
 | v6.5 | Nov 28, 2026 | Insights del mes (Brief 3, Pilar 3), cálculo local: categoría que crece >30% (mín. $500 y +$300; mes en curso vs mismos días del anterior), MSI en su última mensualidad (capacidad liberada), suscripción sin cargo real 60+ días con estado de cuenta reciente de su tarjeta; máx. 3, "Ocultar" (`vp_insd`). Se descartó mover estilos inline a clases (ahorro ~3KB, 1%). |
