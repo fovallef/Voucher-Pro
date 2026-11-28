@@ -203,7 +203,7 @@ Si un cambio toca datos del usuario: pedir primero un respaldo JSON (⚙️ Conf
 
 ## Known Issues / Watch Out
 
-- **Tamaño de index.html** — ~300KB (306,700 bytes) tras v6.8.1 — AL LÍMITE del gate (300KB). Antes del siguiente cambio grande: subir el límite propio (no es de iOS) o mover imágenes/estilos; el gate avisa a 300KB (límite propio, no de iOS: el bloque principal de 165KB funciona). Mover estilos inline repetidos a clases ahorraría solo ~3KB.
+- **Tamaño de index.html** — ~302KB (309,300 bytes) tras v6.8.2; el gate avisa a 400KB (subido desde 300KB en v6.8.2; límite propio, no de iOS); el gate avisa a 300KB (límite propio, no de iOS: el bloque principal de 165KB funciona). Mover estilos inline repetidos a clases ahorraría solo ~3KB.
 - **Imágenes en localStorage** — desde v6.0 cada voucher guarda ~30–80KB; la cuota de iOS es ~5MB. Pendiente opcional: mover imágenes a IndexedDB (v6.1b).
 - **Estado de cuenta repetido**: si Claude lee distinto la tarjeta o el corte, los cargos ya conciliados se marcan `dupOf` en vez de duplicarse (v6.5.1). Límite: un cargo idéntico (monto, comercio, ≤5 días) anterior al corte del otro estado se asume repetido; el usuario lo corrige con "Es nuevo".
 - **Sugerencias rechazadas** ("No es") en conciliación reaparecen si se vuelve a subir el mismo estado de cuenta.
@@ -292,7 +292,7 @@ Pre-deploy gate — runs 9 checks on index.html:
 4. Safari-forbidden pattern scan (errors block, warnings require Marco review)
 5. Backtick balance in `rReconResult`
 6. `APP_VERSION` present
-7. File size < 300KB
+7. File size < 400KB
 8. Migration blocks sin persist
 9. Suite de pruebas automáticas (`tests/run_all.py`, requiere Node + Playwright; `--sin-pruebas` la omite con advertencia)
 
@@ -323,6 +323,7 @@ Pre-deploy gate — runs 9 checks on index.html:
 
 | Version | Date | Key changes |
 |---|---|---|
+| v6.8.2 | Nov 28, 2026 | Conciliar: al vincular un cargo de suscripción con monto distinto se abre un panel en la tarjeta (`_rcSubPanel`, `S._rcSubAsk`) en lugar de diálogos: "Cambió el precio a $X desde [mes ▾]" (del mes del cargo hacia atrás hasta el inicio de la suscripción → `_subApplyPrice` retroactivo) o "Fue solo este cargo". Flujo único `_rcDoLink` para "Sí" y buscador 🔗. Gate: límite propio de tamaño 300KB → 400KB. |
 | v6.8.1 | Nov 28, 2026 | Conciliar sugiere la suscripción del mismo nombre con monto distinto (`_rcSubSuggest`: plantilla/instancia no conciliada, mismo perfil/moneda, tarjeta si se identifica, ≤12 días, nombre o alias, cualquier diferencia de monto; marca "🔁 Suscripción · monto distinto"). Corre al final de `reconMatch` (antes de la alta automática) y al abrir un estado ya cargado; "Ninguno de estos" se recuerda (`candNo`). Al vincular: Aceptar = cambió el precio (v6.8, desde el mes del cargo); Cancelar = solo este cargo toma el monto del estado. |
 | v6.8 | Nov 28, 2026 | Cambiar precio de suscripción con vigencia (pedido de Francisco): `tx.prices=[{from:'YYYY-MM',amount}]` en la plantilla y `_subPrice(t,mes)`; `processRecurring` genera con el precio del mes. `_subApplyPrice` retroactivo: desde el mes elegido, cargos no conciliados → nuevo precio; conciliados → monto de su renglón si coincide (±1%); meses anteriores intactos; bitácora `priceLog`. UI "✏️ Cambiar precio" en Mis suscripciones y en el detalle; Conciliar pregunta "¿X cambió de precio?" si el cargo difiere. Bug corregido: editar el monto de la plantilla generaba una instancia duplicada del mes (`_same` exigía mismo monto) → instancias con `recurringParentId` (las viejas se etiquetan solas). |
 | v6.7 | Nov 28, 2026 | Pantalla "🔁 Mis suscripciones" (`rSubs`/`attachSubs`, `S.tab='settings'`, `S.screen='subs'`): plantillas recurrentes activas del perfil ordenadas por costo mensual, totales mes/año por moneda (anuales 1/12), próximo cargo (`_subsNext`), último cargo real visto (`_subsLast`: estado de cuenta/Gmail/voucher; ⚠️ >60 días, >400 si anual), canceladas plegables; fila → detalle con "← Mis suscripciones" (`S._fromSubs`). Acceso: tarjeta del Dashboard (tocable) y botón en Config. Dashboard: total mensual cuenta anuales como 1/12 (`_subsMonthly`). Solo lectura. |

@@ -25,11 +25,13 @@ let resp={card_name:'American Express',cut_date:'2026-12-15',currency:'MXN',summ
  console.log('A upload dic:',await lines());
  console.log('  tag:',await p.evaluate(()=>{const e=[...document.querySelectorAll('p')].find(x=>x.textContent.startsWith('🔁 Suscripción'));return e?e.textContent:'none';}));
  // Spotify: it changed price
- answer={'cambió de precio':true}; await p.click('[data-candok^="1:"]'); await p.waitForTimeout(400);
- console.log('B spotify dialog:',dlg.pop()); console.log('  toast:',await p.evaluate(()=>document.getElementById('vpToast').textContent));
+ const nd=dlg.length; await p.click('[data-candok^="1:"]'); await p.waitForTimeout(400);
+ console.log('B spotify panel:',await p.evaluate(()=>{const o=document.getElementById('rcsaOk');return o?o.closest('div[style*="border-radius:12px"]').querySelector('p').textContent+' | months '+[...document.querySelectorAll('#rcsaFrom option')].map(x=>x.value).join(','):'none';}),'| dialogs',dlg.length-nd);
+ await p.selectOption('#rcsaFrom','2026-11'); await p.click('#rcsaOk'); await p.waitForTimeout(400);
+ console.log('  toast:',await p.evaluate(()=>document.getElementById('vpToast').textContent));
  console.log('  spotify:',await p.evaluate(()=>{const t=S.txs.find(x=>x.id==='sp');return 'dec '+S.txs.find(x=>x.id==='sp12').amount+' '+S.txs.find(x=>x.id==='sp12').lifecycle+' | prices '+JSON.stringify(t.prices)+' | nov '+S.txs.find(x=>x.id==='sp11').amount;}));
  // Netflix: only this charge
- answer={'cambió de precio':false}; await p.click('[data-candok^="0:"]'); await p.waitForTimeout(400);
+ await p.click('[data-candok^="0:"]'); await p.waitForTimeout(300); await p.check('input[name="rcsa"][value="only"]'); await p.click('#rcsaOk'); await p.waitForTimeout(400);
  console.log('C netflix toast:',await p.evaluate(()=>document.getElementById('vpToast').textContent));
  console.log('  netflix:',await p.evaluate(()=>{const t=S.txs.find(x=>x.id==='nf');return 'dec '+S.txs.find(x=>x.id==='nf12').amount+' '+S.txs.find(x=>x.id==='nf12').lifecycle+' | template '+t.amount+' prices '+JSON.stringify(t.prices||null);}));
  console.log('  after:',await lines(),'| audit',await p.evaluate(()=>auditInvariants().length));

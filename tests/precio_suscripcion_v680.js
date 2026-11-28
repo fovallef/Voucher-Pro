@@ -44,8 +44,9 @@ sts[0].statement_txs[0].matched_id='nf';sts[1].statement_txs[0].matched_id='nf9'
    S.reconRes={card_name:s.bank,cut_date:s.cutDate,currency:'MXN',summary:'',statement_txs:s.statement_txs,_stmtId:s.id};S.tab='reconcile';S.screen='reconResult';render();}); await p.waitForTimeout(300);
  await p.click('[data-rcpick="d"]'); await p.waitForTimeout(250);
  const decId=await p.evaluate(()=>S.txs.find(t=>t.merchant==='Netflix'&&t.date.startsWith('2026-12')).id);
- await p.click('[data-rclink="d|'+decId+'"]'); await p.waitForTimeout(400);
- console.log('F dialogs:',dlg.slice(-2).join(' || '));
+ const nd=dlg.length; await p.click('[data-rclink="d|'+decId+'"]'); await p.waitForTimeout(300);
+ console.log('F panel:',await p.evaluate(()=>!!document.getElementById('rcsaOk')),'| dialogs',dlg.length-nd,'| default month',await p.evaluate(()=>document.getElementById('rcsaFrom').value));
+ await p.click('#rcsaOk'); await p.waitForTimeout(400);
  console.log('  toast:',await p.evaluate(()=>document.getElementById('vpToast').textContent));
  console.log('  netflix',await nf(),'| prices',await p.evaluate(()=>JSON.stringify(S.txs.find(t=>t.id==='nf').prices)),'| audit',await p.evaluate(()=>auditInvariants().length),'| errors:',errs.length?errs:'none');
  await br.close();

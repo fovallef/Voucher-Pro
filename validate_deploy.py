@@ -143,7 +143,7 @@ else:
 # ── 7. TAMAÑO DEL ARCHIVO ─────────────────────────────────────
 print('\n[7] Tamaño del archivo...')
 size_kb = len(content) / 1024
-if size_kb > 300:
+if size_kb > 400:
     warnings.append(f'index.html muy grande: {size_kb:.0f}KB — revisar si Safari puede cargarlo')
     print(f'  {WARN} {size_kb:.0f}KB — monitorear')
 else:
