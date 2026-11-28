@@ -147,8 +147,8 @@ Hoy todo usa `claude-sonnet-4-20250514` ($3/$15).
 | ✅ v5.95 | Fase 2A/2B (modelos 5.5) — **adelantada por decisión de Francisco, desplegada y validada 28-nov** | Medio |
 | ✅ v5.96 | 1A + 1B — **desplegada y validada 28-nov** | Medio |
 | ✅ v5.97 | 1D Gmail — **desplegada y validada 28-nov** | Bajo |
-| ✅ v5.98 | 1C Conciliación — probada con escenario simulado (tests/conciliacion_v598.js), lista para desplegar | Alto |
-| v6.0 | Resto de Fase 2: structured outputs, imagen 1568px, Gmail en paralelo | Medio |
+| ✅ v5.98 | 1C Conciliación — **desplegada y validada 28-nov** | Alto |
+| ✅ v6.0 | Resto de Fase 2: structured outputs, imagen 1568px, Gmail en paralelo — lista para desplegar | Medio |
 | v6.1 | Fase 3 | Bajo |
 | v6.2 | Fase 4 limpieza | Medio — exportar JSON antes |
 | v6.3+ | Fase 5 | Features |
