@@ -95,6 +95,7 @@ Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|d
 | `vp_dd` | Duplicados descartados (`p:idA|idB` por par; llaves viejas `comercio|monto`) |
 | `vp_ac` | `'0'` desactiva la alta automática de cargos del estado de cuenta (por defecto activa) |
 | `vp_cls` / `vp_clw` / `vp_cls_snz` | Cierres de mes registrados (`{month,entity,closedAt,minutes,daysAfter,total}`) / wizard en curso / "Ahora no" del banner |
+| `vp_insd` | Insights ocultados (`tipo|id|mes`) |
 | `vp_ndr` | "Gastos que se repiten": `{m,a,label}` nunca se marcan como duplicados (ej. donación semanal) |
 | `vp_fl` | Diario de fricción |
 | `vp_hf` / `vp_hm` / `vp_hs` | Filtros del Historial |
@@ -141,6 +142,7 @@ Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|d
 | `auditInvariants` / `repairInvariants` | Invariantes I1–I5 de vínculos tx ↔ estado de cuenta |
 | `processRecurring()` | Instancias mensuales/anuales de recurrentes (persiste si crea) |
 | `detectDupes` / `_dupPair` | Duplicados: mismo perfil, tarjeta, moneda, signo, monto exacto, comercio y ≤2 días; excluye recurrentes, conciliados a renglones distintos, reglas `S.dupRules` y pares descartados |
+| `_insList` / `_insCard` | Tarjeta "Insights del mes" del Dashboard |
 | `rClose` / `attachClose` / `_mcReport` | Wizard de cierre de mes y reporte ejecutivo (`_mcReportMD` para Markdown) |
 | `rDupReview` / `_dupGroups` | Pantalla Config → Revisar duplicados (decisión por grupo; nada se borra en bloque) |
 | `isDupe` | Anti-duplicado al importar (Gmail/recurrentes), ventana de 3 días |
@@ -159,7 +161,7 @@ Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|d
 # NUNCA pedir a Francisco desinstalar o re-anclar la PWA — se pierden los datos
 # 1. Escribir tools/fixes/fix_vX_Y.py (reemplazos exactos con verificación de conteo) y correrlo desde la raíz
 python3 tools/fixes/fix_vX_Y.py
-# 2. Gate: sintaxis, patrones Safari, tamaño y suite de pruebas (14 pruebas, ~1.5 min)
+# 2. Gate: sintaxis, patrones Safari, tamaño y suite de pruebas (15 pruebas, ~1.5 min)
 python3 validate_deploy.py          # EXIT 1 = bloqueado
 # 3. Commit en la rama de trabajo; publicar a main solo con aprobación explícita de Francisco
 git push origin HEAD:main
@@ -197,7 +199,7 @@ Si un cambio toca datos del usuario: pedir primero un respaldo JSON (⚙️ Conf
 
 ## Known Issues / Watch Out
 
-- **Tamaño de index.html** — ~265KB tras v6.4; el gate avisa a 300KB. Próximas funciones grandes: considerar mover CSS inline repetido a clases.
+- **Tamaño de index.html** — ~269KB tras v6.5; el gate avisa a 300KB (límite propio, no de iOS: el bloque principal de 165KB funciona). Mover estilos inline repetidos a clases ahorraría solo ~3KB.
 - **Imágenes en localStorage** — desde v6.0 cada voucher guarda ~30–80KB; la cuota de iOS es ~5MB. Pendiente opcional: mover imágenes a IndexedDB (v6.1b).
 - **Sugerencias rechazadas** ("No es") en conciliación reaparecen si se vuelve a subir el mismo estado de cuenta.
 - **Propagación MSI estado→tx** (`tx.msi` desde `msi_charges`) no es automática en `doPDF`; la parcialidad sí se reconoce (`msi_of`).
@@ -316,6 +318,7 @@ Pre-deploy gate — runs 9 checks on index.html:
 
 | Version | Date | Key changes |
 |---|---|---|
+| v6.5 | Nov 28, 2026 | Insights del mes (Brief 3, Pilar 3), cálculo local: categoría que crece >30% (mín. $500 y +$300; mes en curso vs mismos días del anterior), MSI en su última mensualidad (capacidad liberada), suscripción sin cargo real 60+ días con estado de cuenta reciente de su tarjeta; máx. 3, "Ocultar" (`vp_insd`). Se descartó mover estilos inline a clases (ahorro ~3KB, 1%). |
 | v6.4 | Nov 28, 2026 | Cierre de mes (Brief 3, Pilar 2): wizard `rClose` de 4 pasos (Verificar · Conciliar · Categorizar · Confirmar) en Dashboard; banner días 1–5 con "Ahora no" (`vp_cls_snz`) y liga permanente con métrica; categorías sugeridas por historial (`_mcSuggest`) + IA (`VP_AI.cat`, Haiku 5.5); reporte ejecutivo con descarga Markdown e impresión/PDF (`body.vp-print`); cierres en `vp_cls`, avance en `vp_clw`. |
 | v6.3 | Nov 28, 2026 | Conciliación automática (Brief 3, Pilar 1): confianza % en vínculos; top-3 candidatos con % (`_rcLoose`: con nombre común hasta 30% de diferencia, sin nombre ≤2% y ≤5 días; otra tarjeta solo con coincidencia fuerte, máx. 55%); alta automática de cargos sin candidatos como `needsReview` (excepto parcialidades MSI, créditos y posibles disputas), interruptor `vp_ac`, deshacer; Historial: insignia y filtro "📋 Por verificar", verificar todos. Prueba de 60 cargos: 7 toques. |
 | v6.2.1 | Nov 28, 2026 | Duplicados (reporte de Francisco: VEA Ministries, donación semanal): criterio único `_dupPair` (monto exacto, ≤2 días, tarjeta/moneda/signo, no recurrentes, no conciliados a renglones distintos); Config abre revisión caso por caso (ya no borra en bloque); "Gastos que se repiten" (`vp_ndr`); descarte por par en Historial. |

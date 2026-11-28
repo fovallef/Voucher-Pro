@@ -152,8 +152,9 @@ Hoy todo usa `claude-sonnet-4-20250514` ($3/$15).
 | ✅ v6.1 | Fase 3 — **desplegada y validada 28-nov** (IndexedDB queda como v6.1b opcional) | Bajo |
 | ✅ v6.2 / v6.2.1 | Fase 4 limpieza + duplicados — **desplegadas y validadas 28-nov** | Medio |
 | ✅ v6.3 | Fase 5 · Pilar 1: conciliación automática (60 cargos = 7 toques) — **desplegada 28-nov** | Medio |
-| ✅ v6.4 | Fase 5 · Pilar 2: cierre de mes (wizard 4 pasos + reporte) — lista para desplegar | Medio |
-| v6.5+ | Fase 5 · Pilar 3 (insights del mes) | Features |
+| ✅ v6.4 | Fase 5 · Pilar 2: cierre de mes (wizard 4 pasos + reporte) — **desplegada 28-nov** | Medio |
+| ✅ v6.5 | Fase 5 · Pilar 3: insights del mes — lista para desplegar | Bajo |
+| (opcional) | v6.1b imágenes a IndexedDB | Medio |
 
 ## Decisiones pendientes de Francisco
 1. Aprobar el orden de fases (¿arrancamos con v5.94?).

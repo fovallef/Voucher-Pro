@@ -35,6 +35,8 @@ SUITE = [
                             r'1 cargo\(s\) por decidir Resolver', r'← back to: dashboard/close step 2', r'wizard kept\? 2', r'"Netflix→suscripciones","Starbucks Reforma→restaurantes","Gasolinera Pemex→gasolina","Proveedor Desconocido SA→—"',
                             r'Proveedor Desconocido SA=servicios"\] \| items left 0', r'\$7,429 Gasto MXN · \+293%', r'VoucherPro_cierre_2026-11_personal\.md', r'6 closed: \[\["2026-11","personal",2,', r'Último cierre: noviembre · 2 días',
                             r'banner hidden', r'audit 0 \| errors: none']),
+    ('insights_v650.js', [r'📈 Restaurantes subió 80% \$1,800 vs \$1,000 en los mismos días', r'⏳ Terminan 2 planes MSI Liberas \$2,000/mes a partir de diciembre',
+                          r'💤 Spotify sin cargo real desde hace 4 meses', r'after hiding MSI \+ restart: \["📈 Restaurantes[^"]*","💤 Spotify[^"]*"\]', r'detail sp0', r'October view: \["💤 Spotify[^"]*"\] \| errors: none']),
     ('duplicados_v621.js', [r'1 review screen groups: \["VEA Ministries — \$500\.00 MXN","Uber — \$150\.00 MXN","Café Punta del Cielo — \$60\.00 MXN"\]',
                             r'removed vea4g\? true \| kept vea4 \(escaneo\): true \| weekly VEA kept: 4', r'groups \[\] \| rules \[\["Café Punta del Cielo",null\]\]',
                             r'4 after restart: rules 1 \| pairs 0', r'Café group back: \["Café Punta del Cielo — \$60\.00 MXN"\] \| audit: 0 \| errors: none']),
