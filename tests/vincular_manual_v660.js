@@ -24,6 +24,7 @@ const R2={card_name:'American Express',cut_date:'2026-07-15',currency:'MXN',summ
  // MSI candidate: tap "Sí"
  const ok=await p.$('[data-candok]'); await ok.click(); await p.waitForTimeout(250);
  console.log('  dialog:',dlg.pop());
+ console.log('  toast:',await p.evaluate(()=>{const e=document.getElementById('vpToast');return e?e.textContent+' | visible '+(e.style.opacity==='1'):'none';}));
  console.log('  mueb:',await p.evaluate(()=>{const t=S.txs.find(x=>x.id==='mueb');return t.lifecycle+' msi='+t.msi+' alias='+JSON.stringify(t.stmtAlias);}));
  // auto-created MERCADOPAGO *SERV -> "Era un registro que ya tenía"
  await p.click('button.rib[data-rcpick]'); await p.waitForTimeout(250);
@@ -31,6 +32,7 @@ const R2={card_name:'American Express',cut_date:'2026-07-15',currency:'MXN',summ
  console.log('  picker rows:',await p.evaluate(()=>[...document.querySelectorAll('[data-rclink]')].map(b=>b.dataset.rclink.split('|')[1]).join(',')),'| focus kept:',await p.evaluate(()=>document.activeElement&&document.activeElement.id));
  await p.click('[data-rclink$="|bici"]'); await p.waitForTimeout(250);
  console.log('  dialog:',dlg.pop());
+ console.log('  toast:',await p.evaluate(()=>{const e=document.getElementById('vpToast');return e?e.textContent:'none';}));
  console.log('B after link:',await lines(),'| txs',await p.evaluate(()=>S.txs.length),'| bici',await p.evaluate(()=>S.txs.find(x=>x.id==='bici').lifecycle),'| audit',await p.evaluate(()=>auditInvariants().length));
  await upload(R2);
  console.log('C upload julio:',await lines());
