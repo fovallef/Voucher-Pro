@@ -93,6 +93,7 @@ Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|d
 | `vp_gcid` / `vp_emids` / `vp_gmr` | Gmail: Client ID / IDs procesados / resultados pendientes |
 | `vp_recon` | Conciliación en curso |
 | `vp_dd` | Duplicados descartados (`p:idA|idB` por par; llaves viejas `comercio|monto`) |
+| `vp_ac` | `'0'` desactiva la alta automática de cargos del estado de cuenta (por defecto activa) |
 | `vp_ndr` | "Gastos que se repiten": `{m,a,label}` nunca se marcan como duplicados (ej. donación semanal) |
 | `vp_fl` | Diario de fricción |
 | `vp_hf` / `vp_hm` / `vp_hs` | Filtros del Historial |
@@ -132,7 +133,7 @@ Transacción: `lifecycle` es la fuente de verdad (`captured|matched|reconciled|d
 | `callClaude` / `callClaudePDF` | Envoltorios de `_claudeReq` (`VP_SCHEMA.scan/pdf/email`) |
 | `doImg(e)` | Escaneo de voucher (`resizeForAPI` 1568px para Claude, `compressImage` 720px para guardar) |
 | `doPDF(e)` | Estado de cuenta → `reconMatch()` (puntuación + 1:1 + sugerencias) |
-| `reconMatch` / `_rcEval` | Motor de conciliación (perfil, tarjeta, moneda, signo, ±$1/1%, MSI `msi_of`) |
+| `reconMatch` / `_rcEval` / `_rcLoose` | Motor de conciliación: vínculos automáticos con `conf` %, top-3 `cands` con %, parcialidad MSI `msi_of`; `doPDF` da de alta lo que no tiene candidatos (`needsReview`, `autoCreated:'stmt'`) |
 | `doGmailImport()` | Gmail paginado y en paralelo (`_pool`, 4), marca procesado solo si la clasificación es válida |
 | `parseEmail(em)` | Clasificación de correo (Haiku 5.5, esquema con enum) |
 | `transitionTx` / `applyEffects` | Máquina de estados de transacciones |
@@ -312,6 +313,7 @@ Pre-deploy gate — runs 9 checks on index.html:
 
 | Version | Date | Key changes |
 |---|---|---|
+| v6.3 | Nov 28, 2026 | Conciliación automática (Brief 3, Pilar 1): confianza % en vínculos; top-3 candidatos con % (`_rcLoose`: con nombre común hasta 30% de diferencia, sin nombre ≤2% y ≤5 días; otra tarjeta solo con coincidencia fuerte, máx. 55%); alta automática de cargos sin candidatos como `needsReview` (excepto parcialidades MSI, créditos y posibles disputas), interruptor `vp_ac`, deshacer; Historial: insignia y filtro "📋 Por verificar", verificar todos. Prueba de 60 cargos: 7 toques. |
 | v6.2.1 | Nov 28, 2026 | Duplicados (reporte de Francisco: VEA Ministries, donación semanal): criterio único `_dupPair` (monto exacto, ≤2 días, tarjeta/moneda/signo, no recurrentes, no conciliados a renglones distintos); Config abre revisión caso por caso (ya no borra en bloque); "Gastos que se repiten" (`vp_ndr`); descarte por par en Historial. |
 | v6.2 | Nov 28, 2026 | Limpieza: −30 migraciones (~35KB, 13% del archivo), lecturas duplicadas fuera, dedup de estados ya no fusiona estados sin fecha de corte, borrado único de respaldos internos v1–v3 (`vp_v62_cleanup`), SW viejo desregistrado + `sw.js` kill switch; `tests/run_all.py` (11 pruebas) como check 9 de validate_deploy; fix scripts a `tools/fixes/`; `app.js` (diagnóstico v3) eliminado. |
 | v6.1 | Nov 28, 2026 | UX/rendimiento: gráficas destruidas en cada render; render `_vpSetRoot` conserva el input enfocado (`_VP_KEEP_FOCUS`, morph sin sacarlo del DOM → teclado iOS no se cierra) y el scroll por pantalla; `detectDupes` agrupado (3000 txs: 29s → 54ms); safe-area iOS; una sola confirmación al borrar; WhatsApp sin abrir detalle; áreas táctiles ampliadas; `--tx3` #8080a8 (WCAG AA). |
