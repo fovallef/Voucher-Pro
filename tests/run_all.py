@@ -40,6 +40,7 @@ SUITE = [
     ('estado_repetido_v651.js', [r'A same PDF misread \(card\+cut\): \{"txs":6,"stmts":2,"lines":"UBER TRIP:ignored\(dup\)', r'banner: ⚠️ Parece que este estado de cuenta ya lo habías subido',
                                  r'after "Quitar esta subida duplicada": \{"txs":6,"stmts":1', r'B real Nov statement: \{"txs":9,"stmts":2,"lines":"UBER TRIP:matched\(alta\) \| NETFLIX\.COM:matched\(alta\) \| SANBORNS:matched\(alta\) \| OXXO:ignored\(dup\)"',
                                  r'C "Es nuevo":.*OXXO:unrecognized","audit":0', r'errors: none']),
+    ('orden_estados_v652.js', [r'pendientes: 2026-08-15 → 2026-09-28 → 2026-10-15 → 2026-10-20', r'historial: 2026-11-15 → 2026-09-20', r'errors: none']),
     ('duplicados_v621.js', [r'1 review screen groups: \["VEA Ministries — \$500\.00 MXN","Uber — \$150\.00 MXN","Café Punta del Cielo — \$60\.00 MXN"\]',
                             r'removed vea4g\? true \| kept vea4 \(escaneo\): true \| weekly VEA kept: 4', r'groups \[\] \| rules \[\["Café Punta del Cielo",null\]\]',
                             r'4 after restart: rules 1 \| pairs 0', r'Café group back: \["Café Punta del Cielo — \$60\.00 MXN"\] \| audit: 0 \| errors: none']),
